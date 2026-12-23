@@ -104,7 +104,12 @@
           server_cpu: d.server_cpu || null, server_ram: d.server_ram || null, server_temp: d.server_temp || null, server_disk: d.server_disk || null,
           ups_battery: d.ups_battery || null, ups_load: d.ups_load || null, ups_runtime: d.ups_runtime || null, ups_status: d.ups_status || null, ups_voltage: d.ups_voltage || null
         },
-        scenes: { morning: list(s.morning), cinema: list(s.cinema), dinner: list(s.dinner), night_alarm: s.night_alarm !== false, away_alarm: s.away_alarm !== false }
+        scenes: { morning: list(s.morning), cinema: list(s.cinema), dinner: list(s.dinner), night_alarm: s.night_alarm !== false, away_alarm: s.away_alarm !== false,
+          night: list(s.night), away: list(s.away),
+          order: list(s.order).concat(["morning", "cinema", "dinner", "night", "away"].filter(function (id) { return list(s.order).indexOf(id) < 0; })),
+          morning_name: s.morning_name || "", morning_icon: s.morning_icon || "", morning_sub: s.morning_sub || "", cinema_name: s.cinema_name || "", cinema_icon: s.cinema_icon || "", cinema_sub: s.cinema_sub || "",
+          dinner_name: s.dinner_name || "", dinner_icon: s.dinner_icon || "", dinner_sub: s.dinner_sub || "", night_name: s.night_name || "", night_icon: s.night_icon || "", night_sub: s.night_sub || "",
+          away_name: s.away_name || "", away_icon: s.away_icon || "", away_sub: s.away_sub || "" }
       };
     }
     function dirty() { return D && JSON.stringify(D) !== orig; }
@@ -258,8 +263,23 @@
         one("d.ups_voltage", "sensor_any", T("Tensione"), T("Volt V"));
     }
     function renderScenes() {
-      var h = '<p class="note-sm">' + esc(T("Cosa accende ogni scena: tutte le altre luci della plancia si spengono. Puoi scegliere anche una scena o uno script di Home Assistant. Una scena vuota non compare.")) + "</p>";
-      h += multi("s.morning", "scene", T("Buongiorno"), "") + multi("s.cinema", "scene", T("Cinema"), "") + multi("s.dinner", "scene", T("Cena"), "");
+      var h = '<p class="note-sm">' + esc(T("Dai a ogni scena il nome, l'icona e l'azione che vuoi: luci da accendere (le altre si spengono) oppure una scena o uno script di Home Assistant. Buongiorno, Cinema e Cena senza azione non compaiono; Buonanotte ed Esco di casa senza azione spengono tutte le luci.")) + "</p>";
+      function field(f, label, ph) {
+        return '<label class="hf-lab">' + esc(label) + '<input class="hf-in" type="text" maxlength="60" data-f="' + f + '" placeholder="' + esc(ph) + '" value="' + esc(getF(f) || "") + '"></label>';
+      }
+      [["morning", T("Buongiorno"), "mdi:weather-sunset-up"], ["cinema", T("Cinema"), "mdi:movie-open"], ["dinner", T("Cena"), "mdi:silverware-fork-knife"],
+        ["night", T("Buonanotte"), "mdi:weather-night"], ["away", T("Esco di casa"), "mdi:door-open"]]
+        .sort(function (a, b) { return D.scenes.order.indexOf(a[0]) - D.scenes.order.indexOf(b[0]); }).forEach(function (x, i, all) {
+        function arrow(act, label, icon, stop) {
+          return '<button class="hf-add ghost" type="button" data-a="' + act + '" data-id="' + x[0] + '"' + (stop ? " disabled" : "") + '><i class="mdi ' + icon + '"></i>' + esc(label) + "</button>";
+        }
+        var off = x[0] === "night" || x[0] === "away", empty = !list(D.scenes[x[0]]).length;
+        h += '<div data-scene-ed="' + x[0] + '" data-def="' + esc(x[1]) + '">' + multi("s." + x[0], "scene", D.scenes[x[0] + "_name"].trim() || x[1], "");
+        if (empty) h += '<p class="note-sm">' + esc(off ? T("Nessuna scelta: spegne tutte le luci della plancia.") : T("Senza un'azione questa scena non compare sulla plancia.")) + "</p>";
+        h += field("s." + x[0] + "_name", T("Nome"), x[1]) + field("s." + x[0] + "_sub", T("Descrizione"), off ? T("Spegne tutte le luci") : T("Automatica: nomi di ciò che accende")) +
+          field("s." + x[0] + "_icon", T("Icona"), x[2]) +
+          '<div class="hf-chips">' + arrow("sup", T("Sposta su"), "mdi-arrow-up", i === 0) + arrow("sdown", T("Sposta giù"), "mdi-arrow-down", i === all.length - 1) + "</div></div>";
+      });
       if (D.devices.alarm) {
         h += '<div class="row"><span class="grow">' + esc(T("Buonanotte inserisce l'allarme notte")) + '</span><button class="toggle" type="button" data-a="tog" data-f="s.night_alarm" aria-pressed="' + D.scenes.night_alarm + '" aria-label="' + esc(T("Buonanotte inserisce l'allarme notte")) + '"></button></div>';
         h += '<div class="row"><span class="grow">' + esc(T("Esco di casa inserisce l'allarme fuori casa")) + '</span><button class="toggle" type="button" data-a="tog" data-f="s.away_alarm" aria-pressed="' + D.scenes.away_alarm + '" aria-label="' + esc(T("Esco di casa inserisce l'allarme fuori casa")) + '"></button></div>';
@@ -289,6 +309,7 @@
       if (a === "room") { openRoom = openRoom === i ? -1 : i; render(true); if (openRoom === i) later0(function () { var r = $('.hr[data-i="' + i + '"]', body); if (r) r.scrollIntoView({ block: "nearest", behavior: "smooth" }); }); return; }
       e.stopPropagation();
       if (a === "rup" || a === "rdown") { move(D.rooms, i, a === "rup" ? -1 : 1); if (openRoom === i) openRoom = i + (a === "rup" ? -1 : 1); }
+      else if (a === "sup" || a === "sdown") move(D.scenes.order, D.scenes.order.indexOf(b.dataset.id), a === "sup" ? -1 : 1);
       else if (a === "rdel") {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.classList.add("sure"); b.title = T("Tocca ancora per eliminare"); api.toast(T("Tocca ancora il cestino per eliminare «{n}»", { n: D.rooms[i].name }), "mdi-delete-alert", "var(--warn)"); setTimeout(function () { b.dataset.sure = ""; b.classList.remove("sure"); }, 3500); return; }
         D.rooms.splice(i, 1); openRoom = -1;
@@ -311,6 +332,12 @@
     body.addEventListener("input", function (e) {
       var t = e.target; if (!t.dataset || !t.dataset.f) return;
       setF(t.dataset.f, t.value);
+      var sc = t.closest("[data-scene-ed]");
+      if (sc && /_name$/.test(t.dataset.f)) {
+        var h4 = $("h4", sc), title = t.value.trim() || sc.dataset.def;
+        h4.lastChild.textContent = title;
+        $(".hf-add", sc).dataset.l = title;
+      }
       var head = t.closest(".hr"), b = head && $(".hr-t b", head); if (b) b.textContent = t.value || T("Senza nome");
       $("#hb-save").disabled = !dirty();
     });

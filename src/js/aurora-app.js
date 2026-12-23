@@ -322,8 +322,10 @@
         }
         if (c.entity && !c.lights) { sc.sub = c.sub || niceName(c.entity); sc.msg = T("Scena {n} avviata.", { n: sc.n }); }
         if (c.sub) sc.sub = c.sub;
+        if (c.order !== undefined) sc.order = c.order;
       });
       SCENES = SCENES.filter(function (sc) { return !sc.hide; });
+      SCENES.sort(function (a, b) { return (a.order === undefined ? 99 : a.order) - (b.order === undefined ? 99 : b.order); });
     }
     (function mergeCfg() {
       CFG.entities = CFG.entities || {};

@@ -458,18 +458,28 @@ def build_card_config(conf: dict[str, Any], entry_id: str | None = None) -> dict
 
     scenes = []
     sc = conf.get(CONF_SCENES, {})
-    for sid in ("morning", "cinema", "dinner"):
+    for sid, key, mode in (("morning", None, None), ("cinema", None, None), ("dinner", None, None),
+                           ("night", "night_alarm", "armed_night"), ("away", "away_alarm", "armed_away")):
         value = sc.get(sid) or []
         if isinstance(value, str):
             value = [value]
         ha_scene = [v for v in value if v.split(".")[0] in ("scene", "script")]
         lights = [v for v in value if v not in ha_scene]
+        item: dict[str, Any] = {"id": sid}
         if ha_scene:
-            scenes.append({"id": sid, "entity": ha_scene[0]})
+            item["entity"] = ha_scene[0]
         elif lights:
-            scenes.append({"id": sid, "lights": lights})
-    for sid, key, mode in (("night", "night_alarm", "armed_night"), ("away", "away_alarm", "armed_away")):
-        scenes.append({"id": sid, "alarm": mode if sc.get(key, True) and devices.get("alarm") else None})
+            item["lights"] = lights
+        elif key is None:
+            continue  # scena senza azione: non compare
+        if key is not None:
+            item["alarm"] = mode if sc.get(key, True) and devices.get("alarm") else None
+        for field in ("name", "sub", "icon"):
+            if sc.get(f"{sid}_{field}"):
+                item[field] = sc[f"{sid}_{field}"]
+        if sid in (sc.get("order") or []):
+            item["order"] = sc["order"].index(sid)
+        scenes.append(item)
 
     card = {
         "language": conf.get(CONF_LANGUAGE, "auto"),

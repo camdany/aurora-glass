@@ -76,6 +76,12 @@ SCENES_SCHEMA = vol.Schema(
         vol.Optional("morning", default=list): ENTITIES,
         vol.Optional("cinema", default=list): ENTITIES,
         vol.Optional("dinner", default=list): ENTITIES,
+        vol.Optional("night", default=list): ENTITIES,
+        vol.Optional("away", default=list): ENTITIES,
+        # nome, descrizione e icona personalizzati di ogni scena
+        **{vol.Optional(f"{sid}_{key}", default=""): vol.All(cv.string, str.strip, vol.Length(max=60))
+           for sid in ("morning", "cinema", "dinner", "night", "away") for key in ("name", "sub", "icon")},
+        vol.Optional("order", default=list): [vol.In(("morning", "cinema", "dinner", "night", "away"))],
         vol.Optional("night_alarm", default=True): cv.boolean,
         vol.Optional("away_alarm", default=True): cv.boolean,
     },

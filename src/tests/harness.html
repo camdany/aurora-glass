@@ -199,6 +199,7 @@
     var sc = [];
     ["morning", "cinema", "dinner"].forEach(function (id) { var v = o.scenes[id] || [], ha = v.filter(function (x) { return /^(scene|script)\./.test(x); }); if (ha.length) sc.push({ id: id, entity: ha[0] }); else if (v.length) sc.push({ id: id, lights: v }); });
     sc.push({ id: "night", alarm: o.scenes.night_alarm && d.alarm ? "armed_night" : null }, { id: "away", alarm: o.scenes.away_alarm && d.alarm ? "armed_away" : null });
+    sc.forEach(function (s) { ["name", "sub", "icon"].forEach(function (k) { var v = o.scenes[s.id + "_" + k]; if (v) s[k] = v; }); var n = (o.scenes.order || []).indexOf(s.id); if (n > -1) s.order = n; });
     var c = { language: lang, assets: "../../dist/btn/", button_style: q.get("btn") || "img", climate_style: q.get("clstyle") || "split", rooms: o.rooms.map(function (r) { return { name: r.name, area: r.area_id, image: r.image, lights: r.lights, motion: r.motion, openings: r.openings, temperature: r.temperature, covers: r.covers || [] }; }), scenes: sc, entities: ent, currency: d.currency };
     if (zones.length) c.garden = { zones: zones };
     if (d.vacuum_model) c.vacuum_model = d.vacuum_model;

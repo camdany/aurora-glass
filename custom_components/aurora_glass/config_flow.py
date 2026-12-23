@@ -249,6 +249,7 @@ class AuroraFlowSteps:
     async def async_step_scenes(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._conf[CONF_SCENES] = {
+                **(self._conf.get(CONF_SCENES) or {}),
                 "morning": user_input.get("morning") or [],
                 "cinema": user_input.get("cinema") or [],
                 "dinner": user_input.get("dinner") or [],
